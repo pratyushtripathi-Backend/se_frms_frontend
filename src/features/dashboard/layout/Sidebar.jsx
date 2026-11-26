@@ -13,6 +13,7 @@ import {
   ChevronDown,
   LogOut,
   Bell,
+  MessageCircle,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { label: "Login Details", icon: Lock, chevron: true },
   { label: "Audit Trail", icon: FileCheck2, page: "audit-trail" },
   { label: "Notification Record", icon: Bell, page: "notification-record" },
+  { label: "AI Assistant", icon: MessageCircle, page: "ai-chat" },
 ];
 
 const LOGIN_DETAILS_ITEMS = [
