@@ -37,6 +37,7 @@ import AuditTrailPage from "./pages/audit-trail/AuditTrailPage.jsx";
 import ReportPage from "./pages/report/ReportPage.jsx";
 import NotificationsPage from "./pages/notifications/NotificationsPage.jsx";
 import NotificationRecordPage from "./pages/notifications/NotificationRecordPage.jsx";
+import AiChatPage from "./pages/ai-chat/AiChatPage.jsx";
 
 const USER_MANAGEMENT_PAGES = [
   "all-employee",
@@ -94,6 +95,7 @@ const PAGE_TITLES = {
   report: "Report",
   notifications: "Notifications",
   "notification-record": "Notification Record",
+  "ai-chat": "AI Assistant",
 };
 
 const PAGE_ROUTES = {
@@ -127,6 +129,7 @@ const PAGE_ROUTES = {
   report: "/dashboard/report",
   notifications: "/dashboard/notifications",
   "notification-record": "/dashboard/notification-record",
+  "ai-chat": "/dashboard/ai-chat",
 };
 
 const ROUTE_PAGES = Object.entries(PAGE_ROUTES).reduce(
@@ -205,7 +208,11 @@ export default function App({ onLogout }) {
           setCurrentPage={setCurrentPage}
           // No header search on Dashboard, Add User and Report (Report picks
           // its data with its own source / date filters).
-          showSearch={!["dashboard", "add-user", "report"].includes(currentPage)}
+          showSearch={
+            !["dashboard", "add-user", "report", "ai-chat"].includes(
+              currentPage,
+            )
+          }
           showDivider={
             currentPage === "login-history" ||
             currentPage === "login-attempts" ||
@@ -219,6 +226,7 @@ export default function App({ onLogout }) {
             currentPage === "report" ||
             currentPage === "notifications" ||
             currentPage === "notification-record" ||
+            currentPage === "ai-chat" ||
             TRANSACTION_MONITORING_PAGES.includes(currentPage) ||
             FRAUD_DETAILS_PAGES.includes(currentPage) ||
             USER_MANAGEMENT_PAGES.includes(currentPage)
@@ -320,6 +328,7 @@ export default function App({ onLogout }) {
             {currentPage === "notification-record" && (
               <NotificationRecordPage searchQuery={debouncedHeaderSearch} />
             )}
+            {currentPage === "ai-chat" && <AiChatPage />}
           </div>
         )}
         </div>
