@@ -132,6 +132,9 @@ export default function ScoringTablePage() {
       "Sr.no",
       "Transaction ID",
       "Total Risk Score",
+      "AI Risk Score",
+      "Combined Score",
+      "AI Reasoning",
       "Status",
       "Created By",
       "Created Date",
@@ -144,6 +147,9 @@ export default function ScoringTablePage() {
       row.srNo,
       row.transactionId,
       row.totalRiskScore,
+      row.aiRiskScore ?? "Pending",
+      row.combinedRiskScore ?? "Pending",
+      row.aiReasoning,
       row.status,
       row.createdBy,
       row.createdDate,
@@ -608,6 +614,9 @@ export default function ScoringTablePage() {
                   "Sr.no",
                   "Transaction ID",
                   "Total Risk Score",
+                  "AI Risk Score",
+                  "Combined Score",
+                  "AI Reasoning",
                   "Status",
                   "Created By",
                   "Created date",
@@ -630,7 +639,7 @@ export default function ScoringTablePage() {
               {errorMessage && (
                 <tr style={styles.tr}>
                   <td
-                    colSpan={7}
+                    colSpan={10}
                     style={{ ...styles.td, color: "#FF4D4F", textAlign: "center" }}
                   >
                     {errorMessage}
@@ -640,7 +649,7 @@ export default function ScoringTablePage() {
 
               {!errorMessage && currentRows.length === 0 && (
                 <tr style={styles.tr}>
-                  <td colSpan={7} style={{ ...styles.td, textAlign: "center" }}>
+                  <td colSpan={10} style={{ ...styles.td, textAlign: "center" }}>
                     {isLoading ? " " : "No scoring records found."}
                   </td>
                 </tr>
@@ -651,6 +660,37 @@ export default function ScoringTablePage() {
                   <td style={styles.td}>{row.srNo}</td>
                   <td style={styles.td}>{row.transactionId}</td>
                   <td style={styles.td}>{row.totalRiskScore}</td>
+                  <td style={styles.td}>
+                    {row.aiRiskScore === null ? (
+                      <span style={{ color: "#A3A3A3", fontStyle: "italic" }}>Pending</span>
+                    ) : (
+                      row.aiRiskScore
+                    )}
+                  </td>
+                  <td style={styles.td}>
+                    {row.combinedRiskScore === null ? (
+                      <span style={{ color: "#A3A3A3", fontStyle: "italic" }}>Pending</span>
+                    ) : (
+                      row.combinedRiskScore
+                    )}
+                  </td>
+                  <td
+                    style={{
+                      ...styles.td,
+                      whiteSpace: "normal",
+                      maxWidth: "220px",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                    }}
+                    title={row.aiReasoning || undefined}
+                  >
+                    {row.aiReasoning || (
+                      <span style={{ color: "#A3A3A3", fontStyle: "italic" }}>Pending</span>
+                    )}
+                  </td>
                   <td style={styles.td}>
                     <span style={styles.statusPill(row.status === "Active")}>
                       <span>{row.status}</span>
@@ -791,6 +831,12 @@ function normalizeScoringRow(row, srNo) {
       row.score ??
       row.totalScore ??
       "-",
+    // Evaluation-only AI shadow score - null until the async call completes
+    // after the row was first created, so "Pending" (not 0/blank) is the
+    // honest state to show until then.
+    aiRiskScore: row.aiRiskScore ?? null,
+    combinedRiskScore: row.combinedRiskScore ?? null,
+    aiReasoning: row.aiReasoning ?? "",
     status: normalizeScoringStatus(row.status ?? row.scoringStatus ?? row.isActive),
     createdBy: row.createdBy ?? "-",
     createdDate: created.date,
