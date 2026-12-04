@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FiChevronDown, FiChevronLeft, FiChevronRight } from "react-icons/fi";
-import { CalendarDays, Download, RotateCcw, Loader2 } from "lucide-react";
+import { CalendarDays, Download, RotateCcw, Loader2, Sparkles } from "lucide-react";
 
 import { getAuthErrorMessage } from "../../../auth/services/authError";
 import { scrollIntoHorizontalStrip } from "../../utils/scrollPageStrip";
 import { openDashboardDatePicker } from "../../utils/dashboardDatePicker";
 import { getTransactions } from "../../services/transactionService";
+import { getAiSummary } from "../../services/analyticsService";
 import {
   getDecisions,
   getScoringHistory,
@@ -616,9 +617,29 @@ export default function ReportPage() {
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
   const [previewPage, setPreviewPage] = useState(1);
+  const [aiSummary, setAiSummary] = useState("");
+  const [isAiSummaryLoading, setIsAiSummaryLoading] = useState(false);
+  const [aiSummaryError, setAiSummaryError] = useState("");
   const pageStripRef = useRef(null);
   const fromInputRef = useRef(null);
   const toInputRef = useRef(null);
+
+  const handleGenerateAiSummary = async () => {
+    setIsAiSummaryLoading(true);
+    setAiSummaryError("");
+
+    try {
+      const summary = await getAiSummary({ groupBy: "day", fromDate, toDate });
+      setAiSummary(summary);
+    } catch (error) {
+      setAiSummary("");
+      setAiSummaryError(
+        getAuthErrorMessage(error, "Unable to generate an AI summary. Please try again."),
+      );
+    } finally {
+      setIsAiSummaryLoading(false);
+    }
+  };
 
   const selectedSource = useMemo(
     () => REPORT_SOURCES.find((source) => source.value === selectedSourceValue) ?? null,
@@ -1161,6 +1182,58 @@ export default function ReportPage() {
             )}
           </div>
         </div>
+      </div>
+
+      <div style={{ ...styles.previewCard, marginTop: "16px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Sparkles size={16} color="#F0424F" />
+            <span style={{ fontSize: "14px", fontWeight: 700, color: "#202224" }}>
+              AI Summary
+            </span>
+          </div>
+
+          <button
+            disabled={isAiSummaryLoading}
+            onClick={handleGenerateAiSummary}
+            style={{ ...styles.resetButton, opacity: isAiSummaryLoading ? 0.6 : 1 }}
+            type="button"
+          >
+            {isAiSummaryLoading ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <Sparkles size={15} />
+            )}
+            {isAiSummaryLoading ? "Generating..." : "Generate Summary"}
+          </button>
+        </div>
+
+        {!aiSummary && !aiSummaryError && !isAiSummaryLoading && (
+          <p style={{ marginTop: "12px", fontSize: "13px", color: "#808080" }}>
+            Uses the From/To dates above (or everything, if none are set) to summarize
+            what moved and why, in plain English.
+          </p>
+        )}
+
+        {aiSummaryError && (
+          <p style={{ marginTop: "12px", fontSize: "13px", color: "#FF4D4F" }}>
+            {aiSummaryError}
+          </p>
+        )}
+
+        {aiSummary && (
+          <p style={{ marginTop: "12px", fontSize: "13px", lineHeight: 1.6, color: "#4B5563" }}>
+            {aiSummary}
+          </p>
+        )}
       </div>
 
       <div style={styles.bodyWrapper}>
