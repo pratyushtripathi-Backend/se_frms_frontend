@@ -48,3 +48,13 @@ export function getFraudTrend({ groupBy, fromDate, toDate } = {}) {
     skipAuthRedirect: true,
   });
 }
+
+// AI-generated summary of what moved and why, over the given range - backed
+// by ai-service's summarize-trends endpoint. Returns { summary: string }.
+export async function getAiSummary({ groupBy, fromDate, toDate } = {}) {
+  const response = await apiClient.get(`${analyticsApiBaseUrl}/analytics/ai-summary`, {
+    params: { groupBy, fromDate, toDate },
+    skipAuthRedirect: true,
+  });
+  return response.data.summary;
+}
