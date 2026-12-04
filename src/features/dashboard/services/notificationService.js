@@ -100,3 +100,17 @@ export function updateNotificationTemplate(templateId, payload) {
     skipAuthRedirect: true,
   })
 }
+
+// AI-drafted template body - backed by ai-service's draft-template endpoint.
+// Returns a single draft string (never saved on its own - the admin still
+// saves it through create/updateNotificationTemplate above). For an email
+// channel the draft's first line is "Subject: ...", so callers that need a
+// separate subject/body split should parse that themselves.
+export async function aiDraftTemplate({ intent, channel }) {
+  const response = await apiClient.post(
+    `${notificationApiBaseUrl}/notification-templates/ai-draft`,
+    { intent, channel },
+    { headers: internalApiKeyHeaders(), skipAuthRedirect: true },
+  )
+  return response.data.draft
+}
