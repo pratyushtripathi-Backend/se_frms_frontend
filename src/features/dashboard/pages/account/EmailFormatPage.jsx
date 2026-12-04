@@ -6,6 +6,8 @@ import {
   X,
   ChevronDown,
   Pencil,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import { getAuthErrorMessage } from "../../../auth/services/authError";
 import {
@@ -15,6 +17,7 @@ import {
   updateEmailNotificationTemplateStatus,
 } from "../../services/adminEmployeeService";
 import {
+  aiDraftTemplate,
   createNotificationTemplate,
   getNotificationTemplates,
   updateNotificationTemplate,
@@ -66,6 +69,39 @@ function CreateNotificationFormatModal({ defaults, isEdit = false, isSaving, onC
   const [status, setStatus] = useState(
     defaults?.status === "False" || defaults?.status === "Inactive" ? "false" : "true",
   );
+  const [isDrafting, setIsDrafting] = useState(false);
+  const [draftError, setDraftError] = useState("");
+
+  const handleAiDraft = async () => {
+    if (!fraudDecision || !templateCode) {
+      setDraftError("Pick a fraud decision and template code first.");
+      return;
+    }
+
+    setIsDrafting(true);
+    setDraftError("");
+
+    try {
+      const draft = await aiDraftTemplate({
+        intent: `Notify a customer that a transaction was flagged as ${fraudDecision} (${templateCode})`,
+        channel,
+      });
+
+      // ai-service prefixes the first line with "Subject: " for email, per
+      // its own prompt - split that out; everything else is the body.
+      const subjectMatch = draft.match(/^Subject:\s*(.*)\n?([\s\S]*)$/i);
+      if (channel === "EMAIL" && subjectMatch) {
+        setSubject(subjectMatch[1].trim());
+        setBodyText(subjectMatch[2].trim());
+      } else {
+        setBodyText(draft.trim());
+      }
+    } catch (error) {
+      setDraftError(getAuthErrorMessage(error, "Unable to generate an AI draft. Please try again."));
+    } finally {
+      setIsDrafting(false);
+    }
+  };
 
   const templateCodeOptions = Array.from(
     new Set([...(templateCode ? [templateCode] : []), ...NOTIFICATION_TEMPLATE_CODE_OPTIONS]),
@@ -180,16 +216,26 @@ function CreateNotificationFormatModal({ defaults, isEdit = false, isSaving, onC
           </div>
 
           {/* Subject */}
-          <div>
+          <div className="flex items-center justify-between">
             <label className={labelClass}>Subject</label>
-            <input
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="Enter Subject"
-              className="h-[40px] w-full rounded-[8px] border border-[#E5E7EB] bg-white px-3 text-[13px] text-[#202224] outline-none placeholder:text-[#A3A3A3]"
-            />
+            <button
+              type="button"
+              disabled={isDrafting}
+              onClick={handleAiDraft}
+              className="mb-1 flex items-center gap-1 text-[12px] font-semibold text-[#F0424F] transition-colors hover:text-[#D81F2C] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isDrafting ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+              {isDrafting ? "Drafting..." : "AI Draft"}
+            </button>
           </div>
+          <input
+            type="text"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="Enter Subject"
+            className="-mt-2 h-[40px] w-full rounded-[8px] border border-[#E5E7EB] bg-white px-3 text-[13px] text-[#202224] outline-none placeholder:text-[#A3A3A3]"
+          />
+          {draftError && <p className="text-[12px] text-[#EB5757]">{draftError}</p>}
 
           {/* Body Text */}
           <div>
